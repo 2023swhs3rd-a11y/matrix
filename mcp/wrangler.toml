@@ -1,7 +1,8 @@
 # Cloudflare Workers 배포 설정: mcp 폴더에서 `npx wrangler deploy`
-name = "bloom-matrix-mcp"
+name = "matrix"  # Cloudflare 대시보드의 Worker 이름과 같아야 한다
 main = "src/worker.js"
 compatibility_date = "2025-10-01"
+workers_dev = true  # matrix.jjbic.workers.dev 주소를 켠다
 
 [vars]
 DATA_URL = "https://2023swhs3rd-a11y.github.io/matrix/data.json"
