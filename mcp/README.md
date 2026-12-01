@@ -28,7 +28,7 @@
 
 Cloudflare 대시보드 › Workers & Pages › 만들기 › **Git 저장소 가져오기**에서 `2023swhs3rd-a11y/matrix`를 고르고, 루트 디렉터리를 `mcp`, 배포 명령을 `npx wrangler deploy`로 둡니다. 그 뒤로는 main에 push하면 자동으로 배포됩니다. 비밀값은 필요 없습니다.
 
-직접 배포하려면 `mcp` 폴더에서 `npx wrangler deploy`를 실행합니다.
+직접 배포하려면 `mcp` 폴더에서 `npx wrangler deploy`를 실행합니다. 빌드 루트를 저장소 루트로 두어도 루트의 `wrangler.toml`이 `mcp/src/worker.js`를 배포합니다. 그러지 않으면 저장소의 `index.html`이 정적 사이트로 배포되어 `/mcp`가 404가 됩니다. 두 `wrangler.toml`의 내용은 같게 유지합니다.
 
 ## 선생님 설치 안내 (나눠 드릴 문구)
 

@@ -1,0 +1,9 @@
+# Cloudflare Workers 빌드가 저장소 루트에서 돌아도 MCP 서버(mcp/)를 배포하게 하는 설정.
+# mcp/wrangler.toml 과 내용을 같게 유지한다(빌드 루트 디렉터리를 mcp 로 두면 그쪽을 쓴다).
+name = "matrix"
+main = "mcp/src/worker.js"
+compatibility_date = "2025-10-01"
+workers_dev = true
+
+[vars]
+DATA_URL = "https://2023swhs3rd-a11y.github.io/matrix/data.json"
