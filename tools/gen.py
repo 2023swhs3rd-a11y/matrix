@@ -898,6 +898,7 @@ LINKS = ['## 바로가기', '',
  '| 웹 페이지 (GitHub Pages) | https://2023swhs3rd-a11y.github.io/matrix/ |',
  '| 웹 미리보기 (Pages 설정 전에도 열림) | https://htmlpreview.github.io/?https://github.com/2023swhs3rd-a11y/matrix/blob/main/index.html |',
  '| HTML 원본 | [index.html](index.html) |',
+ '| AI 도구용 MCP 서버 | [mcp/README.md](mcp/README.md) (데이터: [data.json](data.json)) |',
  *[f'| {g} | ' + ' · '.join(f'[{s["name"]}](subjects/{s["id"]}.md)' for s in SUBJECTS if s['group'] == g) + ' |' for g in GROUPS],
  '| 이 문서 안 | [두 축](#두-축) · [전 과목 공통 매트릭스](#전-과목-공통-매트릭스) · [탐구 첫걸음](#탐구-첫걸음) · [탐구 경로 예시](#탐구-경로-예시) · [과목 융합 탐구](#과목-융합-탐구) · [편제표](#2022-개정-일반고-편제표) · [활용 안내](#활용-안내) |', '']
 
@@ -988,4 +989,17 @@ for _s in SUBJECTS:
     _n = sum(1 for _k, _v in _ex.items() if _k in _mapped and (_EXT.search(_v['r']) or _CROSS.search(_v['r'])))
     if _n < 2: _low.append(f"{_s['id']}({_n})")
 print(f'확장·과목 연결 문장 2칸 미만 과목 {len(_low)}개:', ' '.join(_low))
+# MCP 서버(mcp/)가 읽는 데이터: GitHub Pages로 /matrix/data.json 에 함께 배포된다
+_TABROW = {'역사': '사회', '도덕': '사회', '체육': '체육·예술', '음악': '체육·예술', '미술': '체육·예술', '연극': '체육·예술',
+           '기술·가정': '생활·교양', '정보': '생활·교양', '한문': '생활·교양', '교양': '생활·교양'}
+_data = payload()
+_data['meta'] = {'title': '블룸의 개정 교육목표 분류로 보는 교과탐구활동 추천 매트릭스',
+    'updated': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'),
+    'subjects': len(SUBJECTS), 'standards': sum(len(x['standards']) for x in SUBJECTS),
+    'source': '교육부 고시 제2022-33호 2022 개정 교육과정(국가교육위원회 고시 제2026-1호 일부개정 반영) [별책 4] 고등학교 교육과정',
+    'framework': 'Anderson, L. W., & Krathwohl, D. R. (Eds.). (2001). A Taxonomy for Learning, Teaching, and Assessing. Longman.',
+    'author': '봉일천고등학교 진로진학부', 'site': 'https://2023swhs3rd-a11y.github.io/matrix/'}
+_data['paths'] = [{'name': n, 'cells': c, 'desc': d} for n, c, d in PATHS]
+_data['tabs'] = {x['area']: _TABROW.get(x['area'], x['area']) for x in SUBJECTS}
+open(os.path.join(ROOT, 'data.json'), 'w').write(json.dumps(_data, ensure_ascii=False, separators=(',', ':')))
 print('ok')
