@@ -2,7 +2,7 @@
 
 선생님과 학생이 Claude(또는 MCP를 지원하는 다른 AI 도구)에서 매트릭스의 성취기준, 칸별 탐구활동, 세특 기재 예시를 바로 찾아 쓸 수 있게 하는 원격 MCP 서버입니다. 로그인 없이 공개 데이터만 읽고, 아무것도 저장하지 않습니다.
 
-- 운영 주소(배포 후): `https://bloom-matrix-mcp.jjbic.workers.dev/mcp` (Cloudflare Workers)
+- 운영 주소: `https://matrix.jjbic.workers.dev/mcp` (Cloudflare Workers)
 - 규격: [Model Context Protocol](https://modelcontextprotocol.io) Streamable HTTP 전송, 상태 없는(stateless) JSON 응답(프로토콜 2025-06-18·2025-03-26·2024-11-05)
 - 데이터: `tools/gen.py`가 만드는 저장소 루트의 `data.json`(GitHub Pages `https://2023swhs3rd-a11y.github.io/matrix/data.json`). 서버는 10분마다 새로 읽으므로, 과목이나 예시를 고쳐 `gen.py`를 돌리고 main에 반영하면 서버를 다시 배포할 필요가 없습니다.
 - 남용 방지: 요청 본문 64KB, 한 번에 묶어 보내는 요청 20개까지.
@@ -33,7 +33,7 @@ Cloudflare 대시보드 › Workers & Pages › 만들기 › **Git 저장소 �
 ## 선생님 설치 안내 (나눠 드릴 문구)
 
 > 1. claude.ai(또는 Claude 앱) › 설정 › 커넥터 › **사용자 지정 커넥터 추가**
-> 2. 이름: `블룸 탐구 매트릭스`, 주소: `https://bloom-matrix-mcp.jjbic.workers.dev/mcp` → 추가(로그인 없음)
+> 2. 이름: `블룸 탐구 매트릭스`, 주소: `https://matrix.jjbic.workers.dev/mcp` → 추가(로그인 없음)
 > 3. 새 대화의 도구 메뉴에서 커넥터를 켜고 질문합니다. 예) "통합과학1에서 기후 변화로 할 수 있는 탐구를 B4·C6 칸으로 설계해 줘"
 >
 > 성취기준의 칸 배치와 세특 문장은 예시입니다. 학생이 실제로 한 활동으로 바꿔 쓰세요. 학생 이름 같은 개인정보는 넣지 마세요.
