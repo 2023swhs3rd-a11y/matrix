@@ -325,13 +325,8 @@ footer p{max-width:140ch}
 /* 성취기준이 없는 칸: 과목 활동을 비워 두고 이유만 짧게 보인다 */
 .mx td.na,.mx tbody td.na:hover{background:var(--surface);cursor:default;box-shadow:none}
 /* 탐구 설계 예시: 탭(탐구 경로 · 과목 융합 탐구) */
-.explore{display:grid;gap:12px;position:relative}
-.ex-fold{position:absolute;top:6px;right:0;font:inherit;font-size:13px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
-.ex-fold:hover{color:var(--fg)}
-.ex-fold::after{content:" ▴"}
-.explore.folded .ex-fold::after{content:" ▾"}
-.explore.folded [role=tabpanel]{display:none}
-.explore.folded .ex-tabs button[aria-selected="true"]{color:var(--muted);border-bottom-color:transparent;background:none}
+.explore{display:grid;gap:12px}
+#xp-mx{display:none}
 .explore>*,.explore [role=tabpanel]{min-width:0}
 .ex-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
 .ex-tabs button{font:inherit;font-size:15px;font-weight:700;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
@@ -431,7 +426,6 @@ footer p{max-width:140ch}
   .wrap{padding-block:24px 48px;gap:28px}
   .ex-tabs .wide{display:none}
   .ex-tabs button{padding:8px 10px;font-size:14.5px}
-  .ex-fold{position:static;justify-self:end;order:-1}
   .info{grid-template-columns:1fr;gap:4px}
   .info dd{margin-bottom:6px}
   .info dt{justify-self:start}
@@ -512,9 +506,9 @@ def cell_extra(k):
 
 def explore():
     # 상단 탭: 탐구 경로 예시 · 과목 융합 탐구
-    o = ['<section class="explore folded" aria-label="탐구 첫걸음, 탐구 설계 예시와 편제표">',
-         '<div class="ex-tabs" role="tablist" aria-label="탐구 설계 예시와 편제표"><button type="button" role="tab" id="xt-guide" aria-controls="xp-guide" aria-selected="true">탐구 첫걸음</button><button type="button" role="tab" id="xt-path" aria-controls="xp-path" aria-selected="false" tabindex="-1">탐구 경로 예시</button><button type="button" role="tab" id="xt-fusion" aria-controls="xp-fusion" aria-selected="false" tabindex="-1">과목 융합 탐구</button><button type="button" role="tab" id="xt-plan" aria-controls="xp-plan" aria-selected="false" tabindex="-1"><span class="wide">2022 개정 </span>일반고 편제표</button></div>'
-         '<button type="button" class="ex-fold" id="ex-fold" aria-expanded="false" aria-controls="xp-guide xp-path xp-fusion xp-plan">펼치기</button>',
+    o = ['<section class="explore" aria-label="과목별 매트릭스, 탐구 첫걸음, 탐구 설계 예시와 편제표">',
+         '<div class="ex-tabs" role="tablist" aria-label="화면 고르기"><button type="button" role="tab" id="xt-mx" aria-controls="xp-mx" aria-selected="true">과목별 매트릭스</button><button type="button" role="tab" id="xt-guide" aria-controls="xp-guide" aria-selected="false" tabindex="-1">탐구 첫걸음</button><button type="button" role="tab" id="xt-path" aria-controls="xp-path" aria-selected="false" tabindex="-1">탐구 경로 예시</button><button type="button" role="tab" id="xt-fusion" aria-controls="xp-fusion" aria-selected="false" tabindex="-1">과목 융합 탐구</button><button type="button" role="tab" id="xt-plan" aria-controls="xp-plan" aria-selected="false" tabindex="-1"><span class="wide">2022 개정 </span>일반고 편제표</button></div>'
+         '<div role="tabpanel" id="xp-mx" aria-labelledby="xt-mx"></div>',
          '<div role="tabpanel" id="xp-path" aria-labelledby="xt-path" hidden><p class="lead" style="margin-bottom:16px">한 학기 탐구를 몇 칸의 순서로 묶은 예시입니다. 경로를 누르면 아래 표에 해당 칸이 표시됩니다. 과목을 고르면 그 과목 성취기준이 없는 칸은 가까운 칸으로 바꿔 보여 주며, 바뀐 칸은 점선으로 표시합니다.</p><div class="paths">']
     for i, (name, steps, desc) in enumerate(PATHS):
         st = '<span aria-hidden="true">→</span>'.join(f'<span class="s">{s} {E(cell_name(s))}</span>' for s in steps)
@@ -531,7 +525,7 @@ def explore():
 
 def guide():
     # 탐구 첫걸음 탭: 다섯 단계 카드와 따라 해 보는 예시
-    o = ['<div role="tabpanel" id="xp-guide" aria-labelledby="xt-guide">',
+    o = ['<div role="tabpanel" id="xp-guide" aria-labelledby="xt-guide" hidden>',
          '<div class="gd-intro">' + ''.join(f'<p>{t}</p>' for t in GUIDE_INTRO) + '</div>', '<ol class="gd-steps">']
     for i, st in enumerate(GUIDE_STEPS, 1):
         cells = ' '.join(st['cells'])
@@ -697,7 +691,6 @@ JS = r'''<script>
   function renderTopic(h){
     var p=new URLSearchParams(h), q=(p.get('q')||'').trim(), f=p.get('f')||'';
     tq.value=q;tf.value=f;cur=null;curView=null;buildPanel();
-    if(exSec&&!exOpen)setFold(true);
     Object.keys(atab).forEach(function(k){atab[k].setAttribute('aria-selected','false')});
     views.forEach(function(x){btn[x.id].setAttribute('aria-pressed','false')});
     clearMarks();document.body.className=RCLS[f]?'a-'+RCLS[f]:'';
@@ -798,7 +791,6 @@ JS = r'''<script>
     cur=v.area?ROW[v.area]:null;buildPanel();
     views.forEach(function(x){btn[x.id].setAttribute('aria-pressed',x===v?'true':'false')});
     clearMarks();updatePaths(v);
-    if(exSec)setFold(!exOpen);
     document.body.className=AREA[v.area]?'a-'+AREA[v.area]:'';
     var byCell={}, nAct=0, nSrc=0;
     if(v.standards){v.standards.forEach(function(s){s[2].forEach(function(c,i){(byCell[c]=byCell[c]||[]).push({code:s[0],main:i===0})})});}
@@ -833,15 +825,12 @@ JS = r'''<script>
       if(on){mark(p.dataset.cells.split(' '));p.setAttribute('aria-pressed','true');}}
   });
   // 제목: 과목·표시를 지우고 처음 화면(전 과목 공통)으로
-  document.getElementById('home').addEventListener('click',function(e){e.preventDefault();hideTip();
+  document.getElementById('home').addEventListener('click',function(e){e.preventDefault();hideTip();selTab(xtabs[0]);
     if(location.hash)history.pushState(null,'',location.pathname+location.search);render();
     window.scrollTo({top:0,behavior:'smooth'});});
   // 탐구 설계 예시 탭
-  var xtabs=[document.getElementById('xt-guide'),document.getElementById('xt-path'),document.getElementById('xt-fusion'),document.getElementById('xt-plan')];
-  var exSec=document.querySelector('.explore'), exFold=document.getElementById('ex-fold'), exOpen=false;
-  function setFold(f){exSec.classList.toggle('folded',f);exFold.setAttribute('aria-expanded',f?'false':'true');exFold.textContent=f?'펼치기':'접기';}
-  exFold.addEventListener('click',function(){var f=!exSec.classList.contains('folded');exOpen=!f;setFold(f);});
-  function selTab(t){exOpen=true;setFold(false);xtabs.forEach(function(b){var on=b===t;b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1;document.getElementById(b.getAttribute('aria-controls')).hidden=!on});clearMarks();}
+  var xtabs=[document.getElementById('xt-mx'),document.getElementById('xt-guide'),document.getElementById('xt-path'),document.getElementById('xt-fusion'),document.getElementById('xt-plan')];
+  function selTab(t){xtabs.forEach(function(b){var on=b===t;b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1;document.getElementById(b.getAttribute('aria-controls')).hidden=!on});clearMarks();}
   // 편제표의 과목 이름: 해시로 과목을 바꾼 뒤 과목 탭 위치로 내려간다
   document.querySelectorAll('.pj a').forEach(function(x){x.addEventListener('click',function(){setTimeout(function(){document.getElementById('areas').scrollIntoView({behavior:'smooth',block:'start'})},0)})});
   xtabs.forEach(function(b,i){b.addEventListener('click',function(){selTab(b)});
