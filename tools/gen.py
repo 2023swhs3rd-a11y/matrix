@@ -18,6 +18,7 @@ from subjects_lang import SUBJECTS_LANG
 from fusion import FUSION_TYPES
 from sources import SOURCES, LEVELS, REVIEWED, source_text
 from assess import ASSESS
+from fill import FILL
 from guide import GUIDE_INTRO, GUIDE_STEPS, GUIDE_EXAMPLES, GUIDE_NOTES
 from pyeonje import GRADES, COLS, GROUP_COL, AREA_CLASS, placed, rows as plan_rows
 # 고1 공통은 1학기 과목 바로 뒤에 같은 교과의 2학기 과목을 두고, 과학탐구실험은 끝에 둔다
@@ -42,7 +43,7 @@ assert len({s['id'] for s in SUBJECTS}) == len(SUBJECTS), '과목 id가 겹칩�
 GROUPS = list(dict.fromkeys(s['group'] for s in SUBJECTS))
 SUBJ_BY_ID = {s['id']: s for s in SUBJECTS}
 # 평가도구를 근거로 더한 활동(tools/assess.py)을 과목 칸 활동 뒤에 붙인다. 활동의 성취기준은 그 칸에 놓인 것이어야 한다
-for _sid, _cells in ASSESS.items():
+for _sid, _cells in list(ASSESS.items()) + list(FILL.items()):
     _s = SUBJ_BY_ID[_sid]
     for _k, _acts in _cells.items():
         _here = {c for c, _, cs in _s['standards'] if _k in cs}
@@ -78,8 +79,8 @@ for _s in SUBJECTS:
     for _k, _acts in _s['cells'].items():
         for _a in _acts:
             if len(_a) > 2: source_text(_a[2])
-_bad = [g for g in GAPS if g[0] in REVIEWED]
-assert not _bad, f'검토 마친 과목에 활동 없는 칸: {_bad}'
+# 2단계부터는 모든 과목에서 빈 짝을 허용하지 않는다
+assert not GAPS, f'성취기준이 놓였는데 그 성취기준의 활동이 없는 칸: {GAPS[:10]}'
 def valid_cells(s): return {k for _, _, cells in s['standards'] for k in cells}
 # 융합 탐구 예시의 칸은 그 성취기준이 실제로 배치된 칸이어야 한다
 for _t in FUSION_TYPES:
@@ -939,7 +940,7 @@ r += ['', '| 지식 차원 | 하위 유형 |', '|---|---|']
 for c, ko, en, d in KNOWLEDGE: r.append(f'| {c}. {ko} ({en}) | {d} |')
 r += ['', '## 성취수준과 견주기', '', '성취평가의 성취수준(A~E) 진술에 쓰이는 동사는 인지 과정과 대체로 이렇게 대응합니다. 같은 성취기준이라도 낮은 칸 활동은 하위 수준, 높은 칸 활동은 상위 수준 학생의 도착점으로 쓸 수 있습니다. 성취수준은 성취기준 도달 정도이고 칸은 활동이 요구하는 사고라서 같은 것은 아니니 참고용으로 보세요.', '', '| 인지 과정 | 닮은 성취수준 | 성취수준 진술의 동사 |', '|---|---|---|']
 r += [f'| {c}. {ko} | {LEVELS[c][0]} | {LEVELS[c][1]} |' for c, ko, *_ in PROCESSES]
-r += ['', '활동 옆 **평가도구** 표시는 ' + ', '.join(f"{v['org']} 「{v['name']}」" for v in SOURCES.values()) + '의 과제 상황과 평가 요소를 빌려 온 활동입니다(문항과 제시문은 옮기지 않음). 이 활동은 [tools/assess.py](tools/assess.py)에 과목별로 모여 있습니다(' + str(len(ASSESS)) + '과목). 근거 자료로 검토를 마친 과목은 성취기준이 놓인 칸마다 그 성취기준의 활동이 있어야 하며, 아직 빈 칸은 [tools/gaps.tsv](tools/gaps.tsv)에 모입니다.']
+r += ['', '활동 옆 **평가도구** 표시는 ' + ', '.join(f"{v['org']} 「{v['name']}」" for v in SOURCES.values()) + '의 과제 상황과 평가 요소를 빌려 온 활동입니다(문항과 제시문은 옮기지 않음). 이 활동은 [tools/assess.py](tools/assess.py)에 과목별로 모여 있습니다(' + str(len(ASSESS)) + '과목). 모든 과목은 성취기준이 놓인 칸마다 그 성취기준을 근거로 한 활동이 있어야 하며 gen.py가 이를 검사합니다(평가도구가 없는 과목의 빈칸은 [tools/fill.py](tools/fill.py)에서 과제형 활동으로 채움).']
 r += ['', '## 과목별 매트릭스', '', '| 구분 | 과목 | 성취기준 수 | 성취기준이 가장 많이 모인 칸 |', '|---|---|---|---|']
 for s in SUBJECTS:
     cnt = {}
