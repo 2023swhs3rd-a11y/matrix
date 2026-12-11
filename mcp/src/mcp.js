@@ -93,7 +93,7 @@ export const TOOLS = [
       const s = findSubject(data, a.subject);
       if (!s) return subjMiss(data, a.subject);
       const pl = new Set(placed(s));
-      const cells = Object.keys(s.cells).filter(k => pl.has(k)).sort().map(k => ({ 칸: k, 이름: data.names[k], 활동: s.cells[k].acts.map(([t, c]) => clean({ 활동: t, 성취기준: c.map(x => `[${x}]`) })) }));
+      const cells = Object.keys(s.cells).filter(k => pl.has(k)).sort().map(k => ({ 칸: k, 이름: data.names[k], 활동: s.cells[k].acts.map(([t, c, src]) => clean({ 활동: t, 성취기준: c.map(x => `[${x}]`), 근거: src })) }));
       const paths = data.paths.map((p, i) => ({ 경로: p.name, 설명: p.desc, 기본칸: p.cells, 과목칸: (s.paths[i] || []).map(([c, o]) => (o ? `${c}(원래 ${o})` : c)) }));
       return { id: s.id, 과목: s.name, 교과: s.area, 과목군: s.group, 성취기준수: s.standards.length, 성취기준: s.standards.map(x => std(s, x)), 칸별활동: cells, 탐구경로: paths,
         안내: '탐구경로의 과목칸에서 "원래" 표시는 이 과목 성취기준이 없는 칸을 가까운 칸으로 바꾼 것입니다.', 화면: `${SITE}#${s.id}` };
@@ -133,7 +133,8 @@ export const TOOLS = [
       if (!CELL_RE.test(k)) return { 오류: `칸은 A1~D6 형식이어야 합니다: ${a.cell}` };
       const d = data.detail[k], c = data.common[k];
       const out = { ...cellInfo(data, k), 공통활동: c.acts.map(x => x[0]), 공통산출물: c.out, 수업참여: d.part,
-        주제탐구예시: d.ex.map(example), 세특기재예시: d.rec, 세특문장틀: d.tpl, 덧붙임: d.extra };
+        주제탐구예시: d.ex.map(example), 세특기재예시: d.rec, 세특문장틀: d.tpl, 덧붙임: d.extra,
+        성취수준대응: data.levels && data.levels[k[1]] ? `성취수준 ${data.levels[k[1]][0]} 진술의 동사(${data.levels[k[1]][1]})와 닮은 수행(참고용)` : undefined };
       if (!a.subject) return clean(out);
       const s = findSubject(data, a.subject);
       if (!s) return subjMiss(data, a.subject);
@@ -143,7 +144,7 @@ export const TOOLS = [
         subj.안내 = `${s.name}에는 ${k} 칸에 놓인 성취기준이 없습니다. 이 과목은 다음 칸에 성취기준이 있습니다.`;
         subj.성취기준칸 = placed(s);
       } else {
-        subj.활동 = (s.cells[k]?.acts || []).map(([t, cs]) => clean({ 활동: t, 성취기준: cs.map(x => `[${x}]`) }));
+        subj.활동 = (s.cells[k]?.acts || []).map(([t, cs, src]) => clean({ 활동: t, 성취기준: cs.map(x => `[${x}]`), 근거: src }));
         subj.탐구예시 = example(s.ex && s.ex[k]);
       }
       return clean({ ...out, 과목: clean(subj) });

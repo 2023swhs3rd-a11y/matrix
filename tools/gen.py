@@ -16,6 +16,8 @@ from subjects_life2 import SUBJECTS_LIFE2
 from subjects_gyoyang import SUBJECTS_GYOYANG
 from subjects_lang import SUBJECTS_LANG
 from fusion import FUSION_TYPES
+from sources import SOURCES, LEVELS, REVIEWED, source_text
+from assess import ASSESS
 from guide import GUIDE_INTRO, GUIDE_STEPS, GUIDE_EXAMPLES, GUIDE_NOTES
 from pyeonje import GRADES, COLS, GROUP_COL, AREA_CLASS, placed, rows as plan_rows
 # 고1 공통은 1학기 과목 바로 뒤에 같은 교과의 2학기 과목을 두고, 과학탐구실험은 끝에 둔다
@@ -39,6 +41,16 @@ SUBJECTS.sort(key=lambda x: ['고1 공통', '일반선택', '진로선택', '융
 assert len({s['id'] for s in SUBJECTS}) == len(SUBJECTS), '과목 id가 겹칩니다'
 GROUPS = list(dict.fromkeys(s['group'] for s in SUBJECTS))
 SUBJ_BY_ID = {s['id']: s for s in SUBJECTS}
+# 평가도구를 근거로 더한 활동(tools/assess.py)을 과목 칸 활동 뒤에 붙인다. 활동의 성취기준은 그 칸에 놓인 것이어야 한다
+for _sid, _cells in ASSESS.items():
+    _s = SUBJ_BY_ID[_sid]
+    for _k, _acts in _cells.items():
+        _here = {c for c, _, cs in _s['standards'] if _k in cs}
+        for _a in _acts:
+            _cs = {x.strip() for x in _a[1].split(',')}
+            assert _cs <= _here, f'평가도구 활동의 성취기준이 이 칸에 없음: {_sid} {_k} {_a[0]} {_cs - _here}'
+        _s['cells'].setdefault(_k, []).extend(_acts)
+REVIEWED = REVIEWED | set(ASSESS)
 # 과목 성취기준이 놓인 칸: 이 칸에만 과목 활동과 예시를 보인다(목표가 없는 칸을 활동으로 억지로 채우지 않는다)
 _PLACED = placed()
 for _s in SUBJECTS:
@@ -55,6 +67,19 @@ for _s in SUBJECTS:
     for _k, _codes in _by.items():
         _refs = [set(r.strip() for r in a[1].split(',') if r.strip()) for a in _s['cells'].get(_k, [])]
         assert any(r & _codes for r in _refs), f'칸 활동 근거 없음: {_s["id"]} {_k}'
+# 성취기준이 놓인 칸마다 그 성취기준을 근거로 한 활동이 있는지 본다.
+# 빈 짝(성취기준, 칸)은 tools/gaps.tsv에 적고, 평가도구로 검토를 마친 과목(REVIEWED)은 빈 짝이 있으면 멈춘다.
+GAPS = []
+for _s in SUBJECTS:
+    for _c, _, _cells in _s['standards']:
+        for _k in _cells:
+            _refs = [set(r.strip() for r in a[1].split(',') if r.strip()) for a in _s['cells'].get(_k, [])]
+            if not any(_c in r for r in _refs): GAPS.append((_s['id'], _s['name'], f"{_s['prefix']}{_s.get('sep', '-')}{_c}", _k))
+    for _k, _acts in _s['cells'].items():
+        for _a in _acts:
+            if len(_a) > 2: source_text(_a[2])
+_bad = [g for g in GAPS if g[0] in REVIEWED]
+assert not _bad, f'검토 마친 과목에 활동 없는 칸: {_bad}'
 def valid_cells(s): return {k for _, _, cells in s['standards'] for k in cells}
 # 융합 탐구 예시의 칸은 그 성취기준이 실제로 배치된 칸이어야 한다
 for _t in FUSION_TYPES:
@@ -261,6 +286,9 @@ footer p{max-width:140ch}
 .mx tbody td:hover{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
 .more{display:block;margin-top:8px;font:inherit;font-size:12px;font-weight:600;color:var(--accent);background:none;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:6px;padding:3px 8px;cursor:pointer}
 .more:hover{background:var(--chip)}
+.src{display:inline-block;font-size:10.5px;color:var(--muted,#666);border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:4px;white-space:nowrap;vertical-align:1px}
+.src-full{font-size:12px;color:var(--muted,#666);margin-top:2px}
+.lv{font-size:13px;margin:8px 0 0}
 .more:focus-visible,.dlg-x:focus-visible,.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg{width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);box-shadow:0 18px 48px rgba(0,0,0,.25)}
 .dlg::backdrop{background:rgba(15,20,28,.45)}
@@ -448,7 +476,7 @@ def payload():
         subs.append({
             "id": s["id"], "name": s["name"], "area": s["area"], "group": s["group"],
             "standards": [[full(c), t, cells] for c, t, cells in s["standards"]],
-            "cells": {k: {"acts": [[a, [full(c) for c in cs.split(',') if c]] for a, cs in acts]} for k, acts in s["cells"].items()},
+            "cells": {k: {"acts": [[x[0], [full(c) for c in x[1].split(',') if c]] + ([source_text(x[2])] if len(x) > 2 else []) for x in acts]} for k, acts in s["cells"].items()},
         })
         _pl = {c for _, _, cs in s["standards"] for c in cs}
         subs[-1]["paths"] = [adapt_path(steps, _pl) for _, steps, _ in PATHS]
@@ -456,7 +484,7 @@ def payload():
         if ex: subs[-1]["ex"] = ex
     fusion = [dict(t, examples=[dict(e, subjects=[{"id": sid, "name": SUBJ_BY_ID[sid]["name"], "area": SUBJ_BY_ID[sid]["area"], "code": code(SUBJ_BY_ID[sid], c),
                "text": next(x[1] for x in SUBJ_BY_ID[sid]["standards"] if x[0] == c), "cell": k} for sid, c, k in e["subjects"]]) for e in t["examples"]]) for t in FUSION_TYPES]
-    return {"fusion": fusion, "processes": PROCESSES, "knowledge": KNOWLEDGE, "common": common, "subjects": subs, "topic": TOPIC_TEMPLATES, "lens": TOPIC_LENS, "related": TOPIC_RELATED, "detail": CELL_DETAIL,
+    return {"fusion": fusion, "processes": PROCESSES, "knowledge": KNOWLEDGE, "common": common, "subjects": subs, "topic": TOPIC_TEMPLATES, "lens": TOPIC_LENS, "related": TOPIC_RELATED, "detail": CELL_DETAIL, "levels": LEVELS,
             "names": {k[0] + p[0]: cell_name(k[0] + p[0]) for k in KNOWLEDGE for p in PROCESSES}}
 
 def cell_extra(k):
@@ -695,6 +723,7 @@ JS = r'''<script>
     document.getElementById('dlg-title').textContent=DATA.names[k];
     document.getElementById('dlg-sub').textContent=kn[1]+'('+kn[3]+') × '+pr[1]+'('+pr[4]+')';
     var h='';
+    var lv=DATA.levels[k[1]];if(lv) h+='<p class="lv"><b>성취수준과 견주면</b> 이 칸의 수행은 성취수준 '+lv[0]+' 진술의 동사('+esc(lv[1])+')와 닮았습니다. 같은 성취기준이라도 낮은 칸은 하위 수준, 높은 칸은 상위 수준 학생의 도착점으로 쓸 수 있습니다.</p>';
     if(d.part.length) h+='<div class="callout"><b>기초 단계도 중요한 수업 참여입니다.</b> '+pr[1]+' 단계의 활동은 결과물보다 참여 과정(질문하기, 자기 말로 설명하기, 정확히 기록하기, 모둠 역할 수행)이 학생의 배움을 보여 줍니다. 수업 중 이렇게 참여하게 해 보세요.<ul>'+d.part.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
     var sv=curView&&curView.standards?curView:null, acts=sv&&sv.cells[k]?sv.cells[k].acts:[];
     if(sv){var own=sv.standards.filter(function(x){return x[2].indexOf(k)>=0});
@@ -702,7 +731,7 @@ JS = r'''<script>
         document.getElementById('dlg-body').innerHTML='<div class="callout"><b>'+esc(sv.name)+'에서는 이 칸을 비워 두었습니다.</b> 이 과목의 성취기준 가운데 '+esc(DATA.names[k])+'에 해당하는 목표가 없어서, 활동을 억지로 만들어 넣지 않았습니다. 교육목표가 없는 칸의 활동은 평가 근거로 삼기 어렵고 학생에게도 과목과 동떨어진 과제가 되기 쉽습니다.</div><h3>'+esc(sv.name)+' 성취기준이 놓인 칸</h3><p>'+cs.map(function(c){return '<b>'+c+'</b> '+esc(DATA.names[c])}).join(' · ')+'</p><p class="dlg-note">전 과목 공통 화면에서는 이 칸의 일반 활동을 볼 수 있습니다. 다른 과목과 함께하는 탐구라면 위쪽 ‘과목 융합 탐구’ 탭도 참고하세요.</p>';
         hideTip();if(dlg.showModal){if(!dlg.open)dlg.showModal();}else dlg.setAttribute('open','');return;}
       var oc=own.map(function(x){return x[0]}),fa=acts.filter(function(a){return a[1].some(function(c){return oc.indexOf(c)>=0})});if(fa.length)acts=fa;}
-    if(acts.length) h+='<h3>'+esc(sv.name)+' 활동<small>이 칸에 맞춘 과목 활동</small></h3><ul>'+acts.map(function(a){return '<li>'+esc(a[0])+a[1].map(function(c){return chip(c,'')}).join('')+'</li>'}).join('')+'</ul>';
+    if(acts.length) h+='<h3>'+esc(sv.name)+' 활동<small>이 칸에 맞춘 과목 활동</small></h3><ul>'+acts.map(function(a){return '<li>'+esc(a[0])+a[1].map(function(c){return chip(c,'')}).join('')+(a[2]?'<div class="src-full">근거: '+esc(a[2])+'</div>':'')+'</li>'}).join('')+'</ul>';
     function exCard(e){return '<div class="ex"><h4>'+esc(e.t)+'</h4><p class="q">'+esc(e.q)+'</p><ol>'+e.s.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol><p class="o">산출물: '+esc(e.o)+'</p></div>'}
     function recBox(r){return '<div class="rec"><p><span class="by">'+esc(r.by)+'</span>'+esc(r.t)+'</p><button type="button" class="copy" data-t="'+esc(r.t)+'">복사</button></div>'}
     var se=sv&&sv.ex?sv.ex[k]:null;
@@ -759,7 +788,7 @@ JS = r'''<script>
       var acts=cell.acts;
       if(v.standards){var own=byCell[k].map(function(x){return x.code});var f=acts.filter(function(a){return a[1].some(function(c){return own.indexOf(c)>=0})});acts=f;}
       var h='<span class="code">'+k+'</span><ul>'+acts.map(function(a){
-        return '<li>'+esc(a[0])+a[1].map(function(c){return chip(c,'')}).join('')+'</li>'}).join('')+'</ul>';
+        return '<li>'+esc(a[0])+a[1].map(function(c){return chip(c,'')}).join('')+(a[2]?'<span class="src" title="'+esc(a[2])+'">평가도구</span>':'')+'</li>'}).join('')+'</ul>';
       if(!v.standards) h+='<div class="out"><b>산출물</b> '+esc(cell.out)+'</div>';
       else if(byCell[k]) h+='<div class="stds"><b>성취기준</b> '+byCell[k].map(function(x){return chip(x.code,x.main?' main':'')}).join('')+'</div>';
       td.innerHTML=h+extra(k);
@@ -908,6 +937,9 @@ r += ['## 두 축', '', '| 인지 과정 | 뜻 | 하위 과정 |', '|---|---|---
 for c, ko, en, d, v in PROCESSES: r.append(f'| {c}. {ko} ({en}) | {d} | {v} |')
 r += ['', '| 지식 차원 | 하위 유형 |', '|---|---|']
 for c, ko, en, d in KNOWLEDGE: r.append(f'| {c}. {ko} ({en}) | {d} |')
+r += ['', '## 성취수준과 견주기', '', '성취평가의 성취수준(A~E) 진술에 쓰이는 동사는 인지 과정과 대체로 이렇게 대응합니다. 같은 성취기준이라도 낮은 칸 활동은 하위 수준, 높은 칸 활동은 상위 수준 학생의 도착점으로 쓸 수 있습니다. 성취수준은 성취기준 도달 정도이고 칸은 활동이 요구하는 사고라서 같은 것은 아니니 참고용으로 보세요.', '', '| 인지 과정 | 닮은 성취수준 | 성취수준 진술의 동사 |', '|---|---|---|']
+r += [f'| {c}. {ko} | {LEVELS[c][0]} | {LEVELS[c][1]} |' for c, ko, *_ in PROCESSES]
+r += ['', '활동 옆 **평가도구** 표시는 ' + ', '.join(f"{v['org']} 「{v['name']}」" for v in SOURCES.values()) + '의 과제 상황과 평가 요소를 빌려 온 활동입니다(문항과 제시문은 옮기지 않음). 이 활동은 [tools/assess.py](tools/assess.py)에 과목별로 모여 있습니다(' + str(len(ASSESS)) + '과목). 근거 자료로 검토를 마친 과목은 성취기준이 놓인 칸마다 그 성취기준의 활동이 있어야 하며, 아직 빈 칸은 [tools/gaps.tsv](tools/gaps.tsv)에 모입니다.']
 r += ['', '## 과목별 매트릭스', '', '| 구분 | 과목 | 성취기준 수 | 성취기준이 가장 많이 모인 칸 |', '|---|---|---|---|']
 for s in SUBJECTS:
     cnt = {}
@@ -969,7 +1001,7 @@ for s in SUBJECTS:
     def get(k, s=s):
         if k not in by: return '—'
         own = [a for a in s['cells'][k] if set(x for x in a[1].split(',') if x) & set(by[k])] or s['cells'][k]
-        acts = '<br>'.join('• ' + a + (f' ({cs.replace(",", ", ")})' if cs else '') for a, cs in own)
+        acts = '<br>'.join('• ' + a + (f' ({cs.replace(",", ", ")})' if cs else '') for a, cs, *_ in own)
         return acts + (f'<br>**성취기준:** {", ".join(by[k])}' if k in by else '')
     m += md_matrix(get)
     m.append('')
@@ -1002,4 +1034,8 @@ _data['meta'] = {'title': '블룸의 개정 교육목표 분류로 보는 교과
 _data['paths'] = [{'name': n, 'cells': c, 'desc': d} for n, c, d in PATHS]
 _data['tabs'] = {x['area']: _TABROW.get(x['area'], x['area']) for x in SUBJECTS}
 open(os.path.join(ROOT, 'data.json'), 'w').write(json.dumps(_data, ensure_ascii=False, separators=(',', ':')))
+# 성취기준이 놓였는데 그 성취기준의 활동이 없는 칸 목록(평가도구 반영 작업의 할 일 목록)
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gaps.tsv'), 'w', encoding='utf-8') as _f:
+    _f.write('과목id\t과목\t성취기준\t칸\n' + ''.join('\t'.join(g) + '\n' for g in GAPS))
+print(f'성취기준은 놓였으나 활동이 없는 칸 {len(GAPS)}곳, {len({g[0] for g in GAPS})}과목 (tools/gaps.tsv)')
 print('ok')
