@@ -134,7 +134,8 @@ export const TOOLS = [
       const d = data.detail[k], c = data.common[k];
       const out = { ...cellInfo(data, k), 공통활동: c.acts.map(x => x[0]), 공통산출물: c.out, 수업참여: d.part,
         주제탐구예시: d.ex.map(example), 세특기재예시: d.rec, 세특문장틀: d.tpl, 덧붙임: d.extra,
-        성취수준대응: data.levels && data.levels[k[1]] ? `성취수준 ${data.levels[k[1]][0]} 진술의 동사(${data.levels[k[1]][1]})와 닮은 수행(참고용)` : undefined };
+        성취수준대응: data.levels && data.levels[k[1]] ? `성취수준 ${data.levels[k[1]][0]} 진술의 동사(${data.levels[k[1]][1]})와 닮은 수행(참고용)` : undefined,
+        수준별지원: data.scaffold && data.scaffold[k[1]] ? { 하위수준: data.scaffold[k[1]][0], 상위수준: data.scaffold[k[1]][1] } : undefined };
       if (!a.subject) return clean(out);
       const s = findSubject(data, a.subject);
       if (!s) return subjMiss(data, a.subject);

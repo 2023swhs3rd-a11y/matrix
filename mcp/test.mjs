@@ -113,6 +113,7 @@ for (const p of PROMPTS) {
   assert.ok(acts.some(a => a.근거 && a.근거.includes('경기 성취평가 표준화 평가도구')), '금융 활동 근거');
   const { out: c } = await tool('get_cell', { cell: 'B4', subject: 'finance' });
   assert.match(c.성취수준대응, /성취수준 B/);
+  assert.ok(c.수준별지원 && c.수준별지원.하위수준);
   assert.ok(c.과목.활동.some(a => a.근거));
 }
 console.log(`ok: 도구 ${TOOLS.length}개, 프롬프트 ${PROMPTS.length}개, 과목 ${data.subjects.length}개, 성취기준 ${data.meta.standards}개`);
