@@ -290,7 +290,9 @@ footer p{max-width:140ch}
 .more:hover{background:var(--chip)}
 .src{display:inline-block;font-size:10.5px;color:var(--muted,#666);border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:4px;white-space:nowrap;vertical-align:1px}
 .src-full{font-size:12px;color:var(--muted,#666);margin-top:2px}
-.lv{font-size:13px;margin:8px 0 0}
+.info{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:13px;line-height:1.6}
+.info dt{font-size:11.5px;font-weight:700;color:var(--accent);background:var(--chip);border-radius:999px;padding:2px 9px;height:fit-content;white-space:nowrap}
+.info dd{margin:0}
 .more:focus-visible,.dlg-x:focus-visible,.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dlg{width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);box-shadow:0 18px 48px rgba(0,0,0,.25)}
 .dlg::backdrop{background:rgba(15,20,28,.45)}
@@ -301,14 +303,17 @@ footer p{max-width:140ch}
 .dlg-body{padding:6px 20px 20px}
 .dlg-body h3{font-size:15px;margin:18px 0 8px}
 .dlg-body h3 small{font-weight:500;color:var(--muted);margin-left:6px;font-size:12px}
-.callout{border-left:4px solid var(--accent);background:var(--chip);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:14px}
-.callout ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}
-.ex{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
+.callout{border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.65;margin-top:16px}
+.callout>b:first-child{display:flex;align-items:center;gap:8px;margin-bottom:4px;color:var(--fg)}
+.callout>b:first-child::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.callout ul{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.callout li{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.ex{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px;background:var(--surface)}
 .ex h4{margin:0;font-size:14.5px}
 .ex .q{margin:4px 0 6px;font-size:13.5px;color:var(--accent);font-weight:600}
 .ex ol{margin:0;padding-left:18px;font-size:13.5px;display:grid;gap:2px}
 .ex .o{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
-.rec{display:flex;gap:8px;align-items:flex-start;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:13.5px;line-height:1.6}
+.rec{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:8px;font-size:13.5px;line-height:1.65}
 .rec p{margin:0;flex:1}
 .rec .by{display:block;font-size:11.5px;color:var(--muted);margin-bottom:2px}
 .copy{flex:none;font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
@@ -427,6 +432,9 @@ footer p{max-width:140ch}
   .ex-tabs .wide{display:none}
   .ex-tabs button{padding:8px 10px;font-size:14.5px}
   .ex-fold{position:static;justify-self:end;order:-1}
+  .info{grid-template-columns:1fr;gap:4px}
+  .info dd{margin-bottom:6px}
+  .info dt{justify-self:start}
   .swipe{display:block}
   table.mx{min-width:1240px}
   .mx th.corner{width:92px;font-size:11px;padding:10px 8px}
@@ -504,9 +512,9 @@ def cell_extra(k):
 
 def explore():
     # 상단 탭: 탐구 경로 예시 · 과목 융합 탐구
-    o = ['<section class="explore" aria-label="탐구 첫걸음, 탐구 설계 예시와 편제표">',
+    o = ['<section class="explore folded" aria-label="탐구 첫걸음, 탐구 설계 예시와 편제표">',
          '<div class="ex-tabs" role="tablist" aria-label="탐구 설계 예시와 편제표"><button type="button" role="tab" id="xt-guide" aria-controls="xp-guide" aria-selected="true">탐구 첫걸음</button><button type="button" role="tab" id="xt-path" aria-controls="xp-path" aria-selected="false" tabindex="-1">탐구 경로 예시</button><button type="button" role="tab" id="xt-fusion" aria-controls="xp-fusion" aria-selected="false" tabindex="-1">과목 융합 탐구</button><button type="button" role="tab" id="xt-plan" aria-controls="xp-plan" aria-selected="false" tabindex="-1"><span class="wide">2022 개정 </span>일반고 편제표</button></div>'
-         '<button type="button" class="ex-fold" id="ex-fold" aria-expanded="true" aria-controls="xp-guide xp-path xp-fusion xp-plan">접기</button>',
+         '<button type="button" class="ex-fold" id="ex-fold" aria-expanded="false" aria-controls="xp-guide xp-path xp-fusion xp-plan">펼치기</button>',
          '<div role="tabpanel" id="xp-path" aria-labelledby="xt-path" hidden><p class="lead" style="margin-bottom:16px">한 학기 탐구를 몇 칸의 순서로 묶은 예시입니다. 경로를 누르면 아래 표에 해당 칸이 표시됩니다. 과목을 고르면 그 과목 성취기준이 없는 칸은 가까운 칸으로 바꿔 보여 주며, 바뀐 칸은 점선으로 표시합니다.</p><div class="paths">']
     for i, (name, steps, desc) in enumerate(PATHS):
         st = '<span aria-hidden="true">→</span>'.join(f'<span class="s">{s} {E(cell_name(s))}</span>' for s in steps)
@@ -734,8 +742,8 @@ JS = r'''<script>
     document.getElementById('dlg-title').textContent=DATA.names[k];
     document.getElementById('dlg-sub').textContent=kn[1]+'('+kn[3]+') × '+pr[1]+'('+pr[4]+')';
     var h='';
-    var lv=DATA.levels[k[1]];if(lv) h+='<p class="lv"><b>성취수준과 견주면</b> 이 칸의 수행은 성취수준 '+lv[0]+' 진술의 동사('+esc(lv[1])+')와 닮았습니다. 같은 성취기준이라도 낮은 칸은 하위 수준, 높은 칸은 상위 수준 학생의 도착점으로 쓸 수 있습니다.</p>';
-    var sc=DATA.scaffold[k[1]];if(sc) h+='<p class="lv"><b>수준별 지원</b> 어려워하는 학생에게는 '+esc(sc[0])+'. 빨리 해낸 학생에게는 '+esc(sc[1])+'.</p>';
+    var lv=DATA.levels[k[1]], sc=DATA.scaffold[k[1]];if(lv||sc) h+='<dl class="info">';if(lv) h+='<dt>성취수준 '+lv[0]+'</dt><dd>이 칸의 수행은 성취수준 '+lv[0]+' 진술의 동사('+esc(lv[1])+')와 닮았습니다. 같은 성취기준이라도 낮은 칸은 하위 수준, 높은 칸은 상위 수준 학생의 도착점으로 쓸 수 있습니다.</dd>';
+    if(sc) h+='<dt>수준별 지원</dt><dd>어려워하는 학생에게는 '+esc(sc[0])+'. 빨리 해낸 학생에게는 '+esc(sc[1])+'.</dd>';if(lv||sc) h+='</dl>';
     if(d.part.length) h+='<div class="callout"><b>기초 단계도 중요한 수업 참여입니다.</b> '+pr[1]+' 단계의 활동은 결과물보다 참여 과정(질문하기, 자기 말로 설명하기, 정확히 기록하기, 모둠 역할 수행)이 학생의 배움을 보여 줍니다. 수업 중 이렇게 참여하게 해 보세요.<ul>'+d.part.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
     var sv=curView&&curView.standards?curView:null, acts=sv&&sv.cells[k]?sv.cells[k].acts:[];
     if(sv){var own=sv.standards.filter(function(x){return x[2].indexOf(k)>=0});
@@ -790,7 +798,7 @@ JS = r'''<script>
     cur=v.area?ROW[v.area]:null;buildPanel();
     views.forEach(function(x){btn[x.id].setAttribute('aria-pressed',x===v?'true':'false')});
     clearMarks();updatePaths(v);
-    if(exSec)setFold(!!v.standards&&!exOpen);
+    if(exSec)setFold(!exOpen);
     document.body.className=AREA[v.area]?'a-'+AREA[v.area]:'';
     var byCell={}, nAct=0, nSrc=0;
     if(v.standards){v.standards.forEach(function(s){s[2].forEach(function(c,i){(byCell[c]=byCell[c]||[]).push({code:s[0],main:i===0})})});}
