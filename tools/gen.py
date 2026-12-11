@@ -234,6 +234,7 @@ table.mx{border-collapse:collapse;width:100%;min-width:1080px;table-layout:fixed
 .en{font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
 .mx thead th .def{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45}
 .mx thead th .vb{display:block;font-weight:500;font-size:12px;color:var(--accent);margin-top:6px}
+.mx thead th .lvl{display:inline-block;font-weight:600;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-top:8px;background:var(--surface)}
 .corner{width:150px;font-size:12px;color:var(--muted);font-weight:500}
 .dim{background:var(--surface)}
 .dim .ko{display:block;font-family:var(--display);font-size:17px;font-weight:700}
@@ -319,7 +320,13 @@ footer p{max-width:140ch}
 /* 성취기준이 없는 칸: 과목 활동을 비워 두고 이유만 짧게 보인다 */
 .mx td.na,.mx tbody td.na:hover{background:var(--surface);cursor:default;box-shadow:none}
 /* 탐구 설계 예시: 탭(탐구 경로 · 과목 융합 탐구) */
-.explore{display:grid;gap:12px}
+.explore{display:grid;gap:12px;position:relative}
+.ex-fold{position:absolute;top:6px;right:0;font:inherit;font-size:13px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.ex-fold:hover{color:var(--fg)}
+.ex-fold::after{content:" ▴"}
+.explore.folded .ex-fold::after{content:" ▾"}
+.explore.folded [role=tabpanel]{display:none}
+.explore.folded .ex-tabs button[aria-selected="true"]{color:var(--muted);border-bottom-color:transparent;background:none}
 .explore>*,.explore [role=tabpanel]{min-width:0}
 .ex-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
 .ex-tabs button{font:inherit;font-size:15px;font-weight:700;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
@@ -419,6 +426,7 @@ footer p{max-width:140ch}
   .wrap{padding-block:24px 48px;gap:28px}
   .ex-tabs .wide{display:none}
   .ex-tabs button{padding:8px 10px;font-size:14.5px}
+  .ex-fold{position:static;justify-self:end;order:-1}
   .swipe{display:block}
   table.mx{min-width:1240px}
   .mx th.corner{width:92px;font-size:11px;padding:10px 8px}
@@ -497,7 +505,8 @@ def cell_extra(k):
 def explore():
     # 상단 탭: 탐구 경로 예시 · 과목 융합 탐구
     o = ['<section class="explore" aria-label="탐구 첫걸음, 탐구 설계 예시와 편제표">',
-         '<div class="ex-tabs" role="tablist" aria-label="탐구 설계 예시와 편제표"><button type="button" role="tab" id="xt-guide" aria-controls="xp-guide" aria-selected="true">탐구 첫걸음</button><button type="button" role="tab" id="xt-path" aria-controls="xp-path" aria-selected="false" tabindex="-1">탐구 경로 예시</button><button type="button" role="tab" id="xt-fusion" aria-controls="xp-fusion" aria-selected="false" tabindex="-1">과목 융합 탐구</button><button type="button" role="tab" id="xt-plan" aria-controls="xp-plan" aria-selected="false" tabindex="-1"><span class="wide">2022 개정 </span>일반고 편제표</button></div>',
+         '<div class="ex-tabs" role="tablist" aria-label="탐구 설계 예시와 편제표"><button type="button" role="tab" id="xt-guide" aria-controls="xp-guide" aria-selected="true">탐구 첫걸음</button><button type="button" role="tab" id="xt-path" aria-controls="xp-path" aria-selected="false" tabindex="-1">탐구 경로 예시</button><button type="button" role="tab" id="xt-fusion" aria-controls="xp-fusion" aria-selected="false" tabindex="-1">과목 융합 탐구</button><button type="button" role="tab" id="xt-plan" aria-controls="xp-plan" aria-selected="false" tabindex="-1"><span class="wide">2022 개정 </span>일반고 편제표</button></div>'
+         '<button type="button" class="ex-fold" id="ex-fold" aria-expanded="true" aria-controls="xp-guide xp-path xp-fusion xp-plan">접기</button>',
          '<div role="tabpanel" id="xp-path" aria-labelledby="xt-path" hidden><p class="lead" style="margin-bottom:16px">한 학기 탐구를 몇 칸의 순서로 묶은 예시입니다. 경로를 누르면 아래 표에 해당 칸이 표시됩니다. 과목을 고르면 그 과목 성취기준이 없는 칸은 가까운 칸으로 바꿔 보여 주며, 바뀐 칸은 점선으로 표시합니다.</p><div class="paths">']
     for i, (name, steps, desc) in enumerate(PATHS):
         st = '<span aria-hidden="true">→</span>'.join(f'<span class="s">{s} {E(cell_name(s))}</span>' for s in steps)
@@ -574,7 +583,7 @@ def body():
          '<section aria-label="과목 선택" class="picker"><div class="areas" role="tablist" aria-label="교과" id="areas"></div><div class="panel" id="panel" hidden></div><form class="topic" id="topic-form" role="search" aria-label="주제로 활동 찾기"><label for="topic-q">주제로 찾기</label><input id="topic-q" type="search" placeholder="탐구 주제 (예: 미세플라스틱, 인공지능 윤리)" autocomplete="off"><select id="topic-f" aria-label="분야(교과)"><option value="">전체 교과</option><option>국어</option><option>수학</option><option>영어</option><option>사회</option><option>과학</option></select><button type="submit">활동 추천</button></form><p class="subject-note" id="subject-note"></p></section>',
          '<section><p class="swipe">아래 지도에서 칸을 누르면 그 칸의 활동이 나옵니다.</p>' + minimap() + '<div class="scroller"><table class="mx" id="mx">', '<thead><tr><th class="corner" scope="col">지식 차원 ↓ / 인지 과정 →</th>']
     for code, ko, en, d, v in PROCESSES:
-        o.append(f'<th scope="col"><span class="en">{code}. {en}</span><span class="ko">{ko}</span><span class="def">{E(d)}</span><span class="vb">{E(v)}</span></th>')
+        o.append(f'<th scope="col"><span class="en">{code}. {en}</span><span class="ko">{ko}</span><span class="def">{E(d)}</span><span class="vb">{E(v)}</span><span class="lvl" title="경기 성취평가 표준화 평가도구의 성취수준 진술 동사: {E(LEVELS[code][1])}">성취수준 {LEVELS[code][0]}</span></th>')
     o.append('</tr></thead><tbody>')
     for kc, ko, en, d in KNOWLEDGE:
         o.append(f'<tr><th scope="row" class="dim"><span class="en">{kc}. {en}</span><span class="ko">{ko}</span><span class="def">{E(d)}</span></th>')
@@ -584,21 +593,21 @@ def body():
             o.append(f'<td class="p{pc}" id="c-{kc}{pc}"><span class="code">{kc}{pc}</span><ul>{lis}</ul><div class="out"><b>산출물</b> {E(out)}</div>{cell_extra(kc + pc)}</td>')
         o.append('</tr>')
     o.append('</tbody></table></div>')
-    o.append('<p class="axis">오른쪽으로 갈수록 고차원 사고, 아래로 갈수록 추상적인 지식입니다. 칸 색이 진할수록 인지 부담이 큰 활동입니다. 활동 옆 번호는 관련 성취기준이며, 마우스를 올리면 원문이 나옵니다. 칸을 누르면 구체적인 주제탐구 예시와 학교생활기록부 기재 예시를 볼 수 있습니다. 기억·이해·적용 칸에는 수업 참여 활동을 함께 적었습니다. 과목을 고르면 그 과목 성취기준이 놓인 칸에만 활동을 보이고, 교육목표가 없는 칸은 비워 둡니다.</p></section>')
+    o.append('<p class="axis">오른쪽으로 갈수록 고차원 사고, 아래로 갈수록 추상적인 지식입니다. 칸 색이 진할수록 인지 부담이 큰 활동입니다. 활동 옆 번호는 관련 성취기준이며, 마우스를 올리면 원문이 나옵니다. 칸을 누르면 구체적인 주제탐구 예시와 학교생활기록부 기재 예시를 볼 수 있습니다. 기억·이해·적용 칸에는 수업 참여 활동을 함께 적었습니다. 과목을 고르면 그 과목 성취기준이 놓인 칸에만 활동을 보이고, 교육목표가 없는 칸은 비워 둡니다. 열 머리의 성취수준은 경기도교육청 성취평가 표준화 평가도구에서 그 인지 과정의 동사가 주로 쓰인 수준(A~E)입니다. 같은 성취기준이라도 왼쪽 칸은 하위 수준, 오른쪽 칸은 상위 수준 학생의 도착점으로 쓸 수 있습니다.</p></section>')
     o.append('<dialog class="dlg" id="cell-dlg" aria-labelledby="dlg-title"><div class="dlg-head"><div><span class="code" id="dlg-code"></span><h2 id="dlg-title"></h2><p id="dlg-sub"></p></div><button type="button" class="dlg-x" id="dlg-x" aria-label="닫기">×</button></div><div class="dlg-body" id="dlg-body"></div></dialog>')
     o.append('<section id="std-section" hidden><h2 id="std-title">성취기준 배치</h2><p class="lead" style="margin-bottom:12px">성취기준의 동사(인지 과정)와 목적어(지식 차원)를 기준으로 칸을 정했습니다. 테두리가 진한 칸이 주된 칸입니다. 칸 번호를 누르면 표에서 위치를 보여 줍니다.</p><div class="scroller"><table class="st"><thead><tr><th scope="col">코드</th><th scope="col">성취기준</th><th scope="col">칸</th></tr></thead><tbody id="std-body"></tbody></table></div></section>')
     o.append('''<section class="guide"><h2>활용 안내</h2><ol>
 <li><b>성취기준 찾기:</b> 과목을 고르고 아래 성취기준 목록에서 수업할 성취기준의 칸을 확인합니다. 예: “이차함수의 최대, 최소를 탐구하고, 이를 실생활과 연결하여…” → 개념적 지식 × 적용(B3).</li>
 <li><b>활동 고르기:</b> 그 칸의 과목별 활동을 고르거나, 전 과목 공통 활동을 과목 내용에 맞게 바꿉니다.</li>
 <li><b>단계 배치:</b> 주된 칸의 왼쪽이나 위쪽 칸에서 시작해 2~4칸을 이어 탐구 경로를 만듭니다. 성취기준이 없는 칸의 활동은 기초 다지기나 성찰 활동으로 덧붙이면 됩니다.</li>
-<li><b>평가 정렬:</b> 주된 칸의 활동 결과물을 수행평가 대상으로 삼으면 성취기준, 활동, 평가가 같은 칸에 맞춰집니다.</li>
+<li><b>평가 정렬:</b> 주된 칸의 활동 결과물을 수행평가 대상으로 삼으면 성취기준, 활동, 평가가 같은 칸에 맞춰집니다. 열 머리의 성취수준(E~A)을 채점기준표의 수준 구분에 겹쳐 보고, 칸을 누르면 나오는 수준별 지원으로 어려워하는 학생과 빨리 해낸 학생의 과제를 나눕니다.</li>
 <li><b>기초 단계도 기록하기:</b> 기억·이해·적용 칸의 활동은 질문하기, 자기 말로 설명하기, 정확히 기록하기, 모둠 역할 수행처럼 수업 참여 과정으로 학교생활기록부에 남길 수 있습니다. 칸을 누르면 수업 참여 활동과 기재 예시가 나옵니다.</li>
 <li><b>기록의 흐름:</b> 탐구 기록은 배운 개념 → 스스로 세운 질문 → 방법 → 결과와 한계 → 다음 질문 순서로 남기면 과정이 드러납니다. 다른 과목에서 배운 개념을 끌어와 쓴 경우에는 그 과목과 개념 이름을 함께 적습니다. 서울대학교 학생부종합전형 안내서는 학업역량을 “스스로 생각하고, 스스로 찾아서 깊이 있게 공부하는 노력”으로 설명합니다.</li>
 <li><b>수업 안에서 시작하기:</b> 2024학년도 대입부터 수상경력, 개인 봉사활동 실적, 독서활동 상황, 자율동아리는 대입에 반영되지 않고, 정규 교육과정 밖의 소논문은 학교생활기록부에 적을 수 없습니다(교육부 「대입제도 공정성 강화 방안」, 2019). 서울대 아로리 ‘나도 입학사정관’의 2024~2026학년도 사례도 수업 안 탐구와 세부능력 및 특기사항이 중심입니다. 이 매트릭스의 예시도 모두 수업 안에서 할 수 있는 규모로 썼습니다.</li>
 </ol></section>''')
     stamp = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M')
     total = sum(len(x['standards']) for x in SUBJECTS)
-    o.append(f'<footer><p id="version">업데이트 {stamp} (KST) · 과목 {len(SUBJECTS)}개 · 성취기준 {total}개</p><p>작성: 봉일천고등학교 진로진학부장 전중수 <a href="mailto:jungsooj@korea.kr">jungsooj@korea.kr</a></p><p>성취기준: 교육부 고시 제2022-33호 2022 개정 교육과정(국가교육위원회 고시 제2026-1호 일부개정 반영), 고등학교 1학년 공통과목, 2·3학년 일반선택·진로선택·융합선택 과목. 성취기준 문장은 「2022 개정 초·중등학교 교육과정 [별책 4] 고등학교 교육과정」 전문(MD·JSON 두 형식)과 모두 대조했습니다(2026-11-06). 사용 전 국가교육과정정보센터(NCIC) 원문과 다시 확인하세요. {MISSING_TXT}</p><p>분류 틀: Anderson, L. W., &amp; Krathwohl, D. R. (Eds.). (2001). <i>A Taxonomy for Learning, Teaching, and Assessing.</i> Longman. 성취기준의 칸 배치는 교사 판단을 돕기 위한 예시입니다.</p><p class="links"><b>원문 자료</b> <a href="https://ncic.re.kr/" target="_blank" rel="noopener">국가교육과정정보센터(NCIC)</a>: 2022 개정 교육과정 원문(교육부 고시 제2022-33호)과 교과별 교육과정 해설서 · <a href="https://www.kice.re.kr/" target="_blank" rel="noopener">한국교육과정평가원(KICE)</a>: 교육과정·평가 연구 자료 · <a href="https://www.moe.go.kr/" target="_blank" rel="noopener">교육부</a>: 교육과정 고시와 정책 자료 · <a href="https://star.moe.go.kr/" target="_blank" rel="noopener">교육부 학생평가 지원포털</a>: 성취수준과 평가 기준 · <a href="https://snuarori.snu.ac.kr/admissions/officer" target="_blank" rel="noopener">서울대학교 아로리 ‘나도 입학사정관’</a>: 2014~2026학년도 학교생활기록부 평가 사례 · <a href="https://admission.snu.ac.kr/" target="_blank" rel="noopener">서울대학교 입학본부</a>: 학생부종합전형 안내서(2021~2027학년도)</p></footer>')
+    o.append(f'<footer><p id="version">업데이트 {stamp} (KST) · 과목 {len(SUBJECTS)}개 · 성취기준 {total}개</p><p>작성: 봉일천고등학교 진로진학부장 전중수 <a href="mailto:jungsooj@korea.kr">jungsooj@korea.kr</a></p><p>성취기준: 교육부 고시 제2022-33호 2022 개정 교육과정(국가교육위원회 고시 제2026-1호 일부개정 반영), 고등학교 1학년 공통과목, 2·3학년 일반선택·진로선택·융합선택 과목. 성취기준 문장은 「2022 개정 초·중등학교 교육과정 [별책 4] 고등학교 교육과정」 전문(MD·JSON 두 형식)과 모두 대조했습니다(2026-11-06). 사용 전 국가교육과정정보센터(NCIC) 원문과 다시 확인하세요. {MISSING_TXT}</p><p>분류 틀: Anderson, L. W., &amp; Krathwohl, D. R. (Eds.). (2001). <i>A Taxonomy for Learning, Teaching, and Assessing.</i> Longman. 성취기준의 칸 배치는 교사 판단을 돕기 위한 예시입니다.</p><p class="links"><b>원문 자료</b> <a href="https://ncic.re.kr/" target="_blank" rel="noopener">국가교육과정정보센터(NCIC)</a>: 2022 개정 교육과정 원문(교육부 고시 제2022-33호)과 교과별 교육과정 해설서 · <a href="https://www.kice.re.kr/" target="_blank" rel="noopener">한국교육과정평가원(KICE)</a>: 교육과정·평가 연구 자료 · <a href="https://www.moe.go.kr/" target="_blank" rel="noopener">교육부</a>: 교육과정 고시와 정책 자료 · <a href="https://star.moe.go.kr/" target="_blank" rel="noopener">교육부 학생평가 지원포털</a>: 성취수준과 평가 기준 · <a href="https://snuarori.snu.ac.kr/admissions/officer" target="_blank" rel="noopener">서울대학교 아로리 ‘나도 입학사정관’</a>: 2014~2026학년도 학교생활기록부 평가 사례 · <a href="https://admission.snu.ac.kr/" target="_blank" rel="noopener">서울대학교 입학본부</a>: 학생부종합전형 안내서(2021~2027학년도) · <a href="https://www.goe.go.kr/" target="_blank" rel="noopener">경기도교육청</a>: 「2026학년도 경기 성취평가 표준화 평가도구」 20과목(문항, 수행평가 과제, 채점기준표, 성취수준)</p></footer>')
     o.append('</div>')
     o.append('<script>var DATA=' + json.dumps(payload(), ensure_ascii=False) + ';</script>')
     o.append(JS)
@@ -680,6 +689,7 @@ JS = r'''<script>
   function renderTopic(h){
     var p=new URLSearchParams(h), q=(p.get('q')||'').trim(), f=p.get('f')||'';
     tq.value=q;tf.value=f;cur=null;curView=null;buildPanel();
+    if(exSec&&!exOpen)setFold(true);
     Object.keys(atab).forEach(function(k){atab[k].setAttribute('aria-selected','false')});
     views.forEach(function(x){btn[x.id].setAttribute('aria-pressed','false')});
     clearMarks();document.body.className=RCLS[f]?'a-'+RCLS[f]:'';
@@ -780,15 +790,16 @@ JS = r'''<script>
     cur=v.area?ROW[v.area]:null;buildPanel();
     views.forEach(function(x){btn[x.id].setAttribute('aria-pressed',x===v?'true':'false')});
     clearMarks();updatePaths(v);
+    if(exSec)setFold(!!v.standards&&!exOpen);
     document.body.className=AREA[v.area]?'a-'+AREA[v.area]:'';
-    var byCell={};
+    var byCell={}, nAct=0, nSrc=0;
     if(v.standards){v.standards.forEach(function(s){s[2].forEach(function(c,i){(byCell[c]=byCell[c]||[]).push({code:s[0],main:i===0})})});}
     Object.keys(DATA.names).forEach(function(k){
       var td=document.getElementById('c-'+k), cell=v.standards?v.cells[k]:DATA.common[k];
       td.classList.remove('na');
       if(v.standards&&!byCell[k]){td.classList.add('na');td.innerHTML='';return;}
       var acts=cell.acts;
-      if(v.standards){var own=byCell[k].map(function(x){return x.code});var f=acts.filter(function(a){return a[1].some(function(c){return own.indexOf(c)>=0})});acts=f;}
+      if(v.standards){var own=byCell[k].map(function(x){return x.code});var f=acts.filter(function(a){return a[1].some(function(c){return own.indexOf(c)>=0})});acts=f;nAct+=f.length;nSrc+=f.filter(function(a){return a[2]}).length;}
       var h='<span class="code">'+k+'</span><ul>'+acts.map(function(a){
         return '<li>'+esc(a[0])+a[1].map(function(c){return chip(c,'')}).join('')+(a[2]?'<span class="src" title="'+esc(a[2])+'">평가도구</span>':'')+'</li>'}).join('')+'</ul>';
       if(!v.standards) h+='<div class="out"><b>산출물</b> '+esc(cell.out)+'</div>';
@@ -798,7 +809,7 @@ JS = r'''<script>
     var sec=document.getElementById('std-section');
     if(v.standards){
       sec.hidden=false;
-      note.textContent=v.name+' 성취기준 '+v.standards.length+'개를 '+Object.keys(byCell).length+'칸에 배치하고, 성취기준이 놓인 칸에만 과목 활동을 제시했습니다(빈 칸은 이 과목의 교육목표에 해당하지 않는 칸). 활동 옆 번호는 성취기준 코드의 뒷자리이고, 마우스를 올리거나 누르면 성취기준 원문이 나옵니다(예: '+short(v.standards[0][0])+' → '+v.standards[0][0]+').';
+      note.textContent=v.name+' 성취기준 '+v.standards.length+'개를 '+Object.keys(byCell).length+'칸에 배치하고, 성취기준이 놓인 칸에만 과목 활동을 제시했습니다(빈 칸은 이 과목의 교육목표에 해당하지 않는 칸). 활동 옆 번호는 성취기준 코드의 뒷자리이고, 마우스를 올리거나 누르면 성취기준 원문이 나옵니다(예: '+short(v.standards[0][0])+' → '+v.standards[0][0]+').'+(nSrc?' 활동 '+nAct+'개 중 '+nSrc+'개는 경기도교육청 「2026학년도 경기 성취평가 표준화 평가도구」의 과제·문항에서 가져와 평가도구 표시를 붙였습니다. 표시에 마우스를 올리거나 칸을 누르면 근거가 나옵니다.':'');
       document.getElementById('std-title').textContent=v.name+' 성취기준 배치';
       document.getElementById('std-body').innerHTML=v.standards.map(function(s){
         return '<tr><td class="c">['+esc(s[0])+']</td><td>'+esc(s[1])+'</td><td class="k">'+s[2].map(function(c,i){
@@ -819,7 +830,10 @@ JS = r'''<script>
     window.scrollTo({top:0,behavior:'smooth'});});
   // 탐구 설계 예시 탭
   var xtabs=[document.getElementById('xt-guide'),document.getElementById('xt-path'),document.getElementById('xt-fusion'),document.getElementById('xt-plan')];
-  function selTab(t){xtabs.forEach(function(b){var on=b===t;b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1;document.getElementById(b.getAttribute('aria-controls')).hidden=!on});clearMarks();}
+  var exSec=document.querySelector('.explore'), exFold=document.getElementById('ex-fold'), exOpen=false;
+  function setFold(f){exSec.classList.toggle('folded',f);exFold.setAttribute('aria-expanded',f?'false':'true');exFold.textContent=f?'펼치기':'접기';}
+  exFold.addEventListener('click',function(){var f=!exSec.classList.contains('folded');exOpen=!f;setFold(f);});
+  function selTab(t){exOpen=true;setFold(false);xtabs.forEach(function(b){var on=b===t;b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1;document.getElementById(b.getAttribute('aria-controls')).hidden=!on});clearMarks();}
   // 편제표의 과목 이름: 해시로 과목을 바꾼 뒤 과목 탭 위치로 내려간다
   document.querySelectorAll('.pj a').forEach(function(x){x.addEventListener('click',function(){setTimeout(function(){document.getElementById('areas').scrollIntoView({behavior:'smooth',block:'start'})},0)})});
   xtabs.forEach(function(b,i){b.addEventListener('click',function(){selTab(b)});
@@ -977,7 +991,7 @@ r += ['', '## 활용 안내', '',
  '1. **성취기준 찾기:** 과목별 문서에서 수업할 성취기준의 칸을 확인합니다. 예: “이차함수의 최대, 최소를 탐구하고, 이를 실생활과 연결하여…” → 개념적 지식 × 적용(B3).',
  '2. **활동 고르기:** 그 칸의 과목별 활동을 고르거나, 전 과목 공통 활동을 과목 내용에 맞게 바꿉니다.',
  '3. **단계 배치:** 주된 칸의 왼쪽이나 위쪽 칸에서 시작해 2~4칸을 이어 탐구 경로를 만듭니다.',
- '4. **평가 정렬:** 주된 칸의 활동 결과물을 수행평가 대상으로 삼아 성취기준, 활동, 평가를 같은 칸에 맞춥니다.',
+ '4. **평가 정렬:** 주된 칸의 활동 결과물을 수행평가 대상으로 삼아 성취기준, 활동, 평가를 같은 칸에 맞춥니다. 화면 열 머리의 성취수준(E~A)을 채점기준표의 수준 구분에 겹쳐 봅니다.',
  '5. **기록의 흐름:** 탐구 기록은 배운 개념 → 스스로 세운 질문 → 방법 → 결과와 한계 → 다음 질문 순서로 남깁니다. 다른 과목의 개념을 쓴 경우 과목과 개념 이름을 함께 적습니다. 서울대학교 학생부종합전형 안내서는 학업역량을 “스스로 생각하고, 스스로 찾아서 깊이 있게 공부하는 노력”으로 설명합니다.',
  '6. **수업 안에서 시작하기:** 2024학년도 대입부터 수상경력, 개인 봉사활동 실적, 독서활동 상황, 자율동아리는 대입에 반영되지 않고, 정규 교육과정 밖의 소논문은 적을 수 없습니다(교육부 「대입제도 공정성 강화 방안」, 2019). 서울대 아로리 ‘나도 입학사정관’ 2024~2026학년도 사례도 수업 안 탐구와 세특이 중심입니다.', '',
  '## 출처와 수정 방법', '',
