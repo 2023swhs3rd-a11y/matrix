@@ -512,9 +512,9 @@ def cell_extra(k):
 
 def explore():
     # 상단 탭: 탐구 경로 예시 · 과목 융합 탐구
-    o = ['<section class="explore" aria-label="탐구 첫걸음, 탐구 설계 예시와 편제표">',
+    o = ['<section class="explore folded" aria-label="탐구 첫걸음, 탐구 설계 예시와 편제표">',
          '<div class="ex-tabs" role="tablist" aria-label="탐구 설계 예시와 편제표"><button type="button" role="tab" id="xt-guide" aria-controls="xp-guide" aria-selected="true">탐구 첫걸음</button><button type="button" role="tab" id="xt-path" aria-controls="xp-path" aria-selected="false" tabindex="-1">탐구 경로 예시</button><button type="button" role="tab" id="xt-fusion" aria-controls="xp-fusion" aria-selected="false" tabindex="-1">과목 융합 탐구</button><button type="button" role="tab" id="xt-plan" aria-controls="xp-plan" aria-selected="false" tabindex="-1"><span class="wide">2022 개정 </span>일반고 편제표</button></div>'
-         '<button type="button" class="ex-fold" id="ex-fold" aria-expanded="true" aria-controls="xp-guide xp-path xp-fusion xp-plan">접기</button>',
+         '<button type="button" class="ex-fold" id="ex-fold" aria-expanded="false" aria-controls="xp-guide xp-path xp-fusion xp-plan">펼치기</button>',
          '<div role="tabpanel" id="xp-path" aria-labelledby="xt-path" hidden><p class="lead" style="margin-bottom:16px">한 학기 탐구를 몇 칸의 순서로 묶은 예시입니다. 경로를 누르면 아래 표에 해당 칸이 표시됩니다. 과목을 고르면 그 과목 성취기준이 없는 칸은 가까운 칸으로 바꿔 보여 주며, 바뀐 칸은 점선으로 표시합니다.</p><div class="paths">']
     for i, (name, steps, desc) in enumerate(PATHS):
         st = '<span aria-hidden="true">→</span>'.join(f'<span class="s">{s} {E(cell_name(s))}</span>' for s in steps)
@@ -798,7 +798,7 @@ JS = r'''<script>
     cur=v.area?ROW[v.area]:null;buildPanel();
     views.forEach(function(x){btn[x.id].setAttribute('aria-pressed',x===v?'true':'false')});
     clearMarks();updatePaths(v);
-    if(exSec)setFold(!!v.standards&&!exOpen);
+    if(exSec)setFold(!exOpen);
     document.body.className=AREA[v.area]?'a-'+AREA[v.area]:'';
     var byCell={}, nAct=0, nSrc=0;
     if(v.standards){v.standards.forEach(function(s){s[2].forEach(function(c,i){(byCell[c]=byCell[c]||[]).push({code:s[0],main:i===0})})});}
