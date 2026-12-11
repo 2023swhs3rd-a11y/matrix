@@ -16,7 +16,7 @@ from subjects_life2 import SUBJECTS_LIFE2
 from subjects_gyoyang import SUBJECTS_GYOYANG
 from subjects_lang import SUBJECTS_LANG
 from fusion import FUSION_TYPES
-from sources import SOURCES, LEVELS, REVIEWED, source_text
+from sources import SOURCES, LEVELS, REVIEWED, SCAFFOLD, source_text
 from assess import ASSESS
 from fill import FILL
 from guide import GUIDE_INTRO, GUIDE_STEPS, GUIDE_EXAMPLES, GUIDE_NOTES
@@ -485,7 +485,7 @@ def payload():
         if ex: subs[-1]["ex"] = ex
     fusion = [dict(t, examples=[dict(e, subjects=[{"id": sid, "name": SUBJ_BY_ID[sid]["name"], "area": SUBJ_BY_ID[sid]["area"], "code": code(SUBJ_BY_ID[sid], c),
                "text": next(x[1] for x in SUBJ_BY_ID[sid]["standards"] if x[0] == c), "cell": k} for sid, c, k in e["subjects"]]) for e in t["examples"]]) for t in FUSION_TYPES]
-    return {"fusion": fusion, "processes": PROCESSES, "knowledge": KNOWLEDGE, "common": common, "subjects": subs, "topic": TOPIC_TEMPLATES, "lens": TOPIC_LENS, "related": TOPIC_RELATED, "detail": CELL_DETAIL, "levels": LEVELS,
+    return {"fusion": fusion, "processes": PROCESSES, "knowledge": KNOWLEDGE, "common": common, "subjects": subs, "topic": TOPIC_TEMPLATES, "lens": TOPIC_LENS, "related": TOPIC_RELATED, "detail": CELL_DETAIL, "levels": LEVELS, "scaffold": SCAFFOLD,
             "names": {k[0] + p[0]: cell_name(k[0] + p[0]) for k in KNOWLEDGE for p in PROCESSES}}
 
 def cell_extra(k):
@@ -725,6 +725,7 @@ JS = r'''<script>
     document.getElementById('dlg-sub').textContent=kn[1]+'('+kn[3]+') × '+pr[1]+'('+pr[4]+')';
     var h='';
     var lv=DATA.levels[k[1]];if(lv) h+='<p class="lv"><b>성취수준과 견주면</b> 이 칸의 수행은 성취수준 '+lv[0]+' 진술의 동사('+esc(lv[1])+')와 닮았습니다. 같은 성취기준이라도 낮은 칸은 하위 수준, 높은 칸은 상위 수준 학생의 도착점으로 쓸 수 있습니다.</p>';
+    var sc=DATA.scaffold[k[1]];if(sc) h+='<p class="lv"><b>수준별 지원</b> 어려워하는 학생에게는 '+esc(sc[0])+'. 빨리 해낸 학생에게는 '+esc(sc[1])+'.</p>';
     if(d.part.length) h+='<div class="callout"><b>기초 단계도 중요한 수업 참여입니다.</b> '+pr[1]+' 단계의 활동은 결과물보다 참여 과정(질문하기, 자기 말로 설명하기, 정확히 기록하기, 모둠 역할 수행)이 학생의 배움을 보여 줍니다. 수업 중 이렇게 참여하게 해 보세요.<ul>'+d.part.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
     var sv=curView&&curView.standards?curView:null, acts=sv&&sv.cells[k]?sv.cells[k].acts:[];
     if(sv){var own=sv.standards.filter(function(x){return x[2].indexOf(k)>=0});
@@ -938,8 +939,8 @@ r += ['## 두 축', '', '| 인지 과정 | 뜻 | 하위 과정 |', '|---|---|---
 for c, ko, en, d, v in PROCESSES: r.append(f'| {c}. {ko} ({en}) | {d} | {v} |')
 r += ['', '| 지식 차원 | 하위 유형 |', '|---|---|']
 for c, ko, en, d in KNOWLEDGE: r.append(f'| {c}. {ko} ({en}) | {d} |')
-r += ['', '## 성취수준과 견주기', '', '성취평가의 성취수준(A~E) 진술에 쓰이는 동사는 인지 과정과 대체로 이렇게 대응합니다. 같은 성취기준이라도 낮은 칸 활동은 하위 수준, 높은 칸 활동은 상위 수준 학생의 도착점으로 쓸 수 있습니다. 성취수준은 성취기준 도달 정도이고 칸은 활동이 요구하는 사고라서 같은 것은 아니니 참고용으로 보세요.', '', '| 인지 과정 | 닮은 성취수준 | 성취수준 진술의 동사 |', '|---|---|---|']
-r += [f'| {c}. {ko} | {LEVELS[c][0]} | {LEVELS[c][1]} |' for c, ko, *_ in PROCESSES]
+r += ['', '## 성취수준과 견주기', '', '성취평가의 성취수준(A~E) 진술에 쓰이는 동사는 인지 과정과 대체로 이렇게 대응합니다. 같은 성취기준이라도 낮은 칸 활동은 하위 수준, 높은 칸 활동은 상위 수준 학생의 도착점으로 쓸 수 있습니다. 성취수준은 성취기준 도달 정도이고 칸은 활동이 요구하는 사고라서 같은 것은 아니니 참고용으로 보세요.', '', '| 인지 과정 | 닮은 성취수준 | 성취수준 진술의 동사 | 어려워하는 학생 지원 | 빨리 해낸 학생 심화 |', '|---|---|---|---|---|']
+r += [f'| {c}. {ko} | {LEVELS[c][0]} | {LEVELS[c][1]} | {SCAFFOLD[c][0]} | {SCAFFOLD[c][1]} |' for c, ko, *_ in PROCESSES]
 r += ['', '활동 옆 **평가도구** 표시는 ' + ', '.join(f"{v['org']} 「{v['name']}」" for v in SOURCES.values()) + '의 과제 상황과 평가 요소를 빌려 온 활동입니다(문항과 제시문은 옮기지 않음). 이 활동은 [tools/assess.py](tools/assess.py)에 과목별로 모여 있습니다(' + str(len(ASSESS)) + '과목). 모든 과목은 성취기준이 놓인 칸마다 그 성취기준을 근거로 한 활동이 있어야 하며 gen.py가 이를 검사합니다(평가도구가 없는 과목의 빈칸은 [tools/fill.py](tools/fill.py)에서 과제형 활동으로 채움).']
 r += ['', '## 과목별 매트릭스', '', '| 구분 | 과목 | 성취기준 수 | 성취기준이 가장 많이 모인 칸 |', '|---|---|---|---|']
 for s in SUBJECTS:
